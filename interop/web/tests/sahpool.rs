@@ -15,21 +15,6 @@ const PASS: &str = "PRAGMA key = 'correct horse battery staple'";
 const RAW: &str =
     "PRAGMA key = \"x'000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'\"";
 
-#[cfg(sqlcipher_vfs_shim)]
-extern "C" {
-    /// Wraps the current default VFS in `sqlciphervfs`, replacing whichever VFS it wrapped before.
-    fn sqlcipher_register_vfs() -> std::ffi::c_int;
-}
-
-/// The VFS a test opens pool's files through, since SQLCipher 5 keys only files opened through `sqlciphervfs`.
-const fn through(pool: &'static str) -> &'static str {
-    if cfg!(sqlcipher_vfs_shim) {
-        "sqlciphervfs"
-    } else {
-        pool
-    }
-}
-
 struct Db(*mut ffi::sqlite3);
 
 impl Db {
@@ -126,22 +111,17 @@ fn populate(db: &Db) {
     reason = "OpfsSAHPoolUtil uses Rc and is wasm-only"
 )]
 async fn make_pool(pool: &'static str) -> OpfsSAHPoolUtil {
-    let util = install::<WasmOsCallback>(
+    install::<WasmOsCallback>(
         &OpfsSAHPoolCfgBuilder::new()
             .vfs_name(pool)
             .directory(&format!("sqlcipher-sahpool-tests/{pool}"))
             .clear_on_init(true)
             .initial_capacity(6)
             .build(),
-        cfg!(sqlcipher_vfs_shim),
+        false,
     )
     .await
-    .unwrap();
-    // sqlciphervfs wraps the VFS that is the default when it registers, which the install just made the pool.
-    #[cfg(sqlcipher_vfs_shim)]
-    // SAFETY: the call takes no arguments, and this single-threaded worker has no other code touching the VFS list.
-    assert_eq!(unsafe { sqlcipher_register_vfs() }, ffi::SQLITE_OK);
-    util
+    .unwrap()
 }
 
 #[wasm_bindgen_test]
@@ -151,12 +131,11 @@ async fn make_pool(pool: &'static str) -> OpfsSAHPoolUtil {
 )]
 async fn ffi_encrypted_on_sahpool() {
     const POOL: &str = "sqlcipher-sahpool-ffi";
-    const VFS: &str = through(POOL);
     let util = make_pool(POOL).await;
 
     // WAL needs shared memory, which sahpool lacks, so the rollback journal is used.
     {
-        let db = Db::open(VFS, "ffi-pass.db");
+        let db = Db::open(POOL, "ffi-pass.db");
         db.exec(PASS);
         db.exec("PRAGMA journal_mode=DELETE");
         db.exec("CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)");
@@ -165,7 +144,7 @@ async fn ffi_encrypted_on_sahpool() {
 
     // Reopen with the correct passphrase and verify row count and integrity.
     {
-        let db = Db::open(VFS, "ffi-pass.db");
+        let db = Db::open(POOL, "ffi-pass.db");
         db.exec(PASS);
         assert_eq!(
             db.one("SELECT count(*) FROM t").unwrap().as_deref(),
@@ -182,7 +161,7 @@ async fn ffi_encrypted_on_sahpool() {
 
     // Wrong key must fail on first database access after the PRAGMA key call.
     {
-        let db = Db::open(VFS, "ffi-pass.db");
+        let db = Db::open(POOL, "ffi-pass.db");
         db.exec("PRAGMA key = 'wrong'");
         assert!(
             db.one("SELECT count(*) FROM sqlite_schema").is_err(),
@@ -203,14 +182,14 @@ async fn ffi_encrypted_on_sahpool() {
 
     // Raw-key variant: write, reopen, verify opacity.
     {
-        let db = Db::open(VFS, "ffi-raw.db");
+        let db = Db::open(POOL, "ffi-raw.db");
         db.exec(RAW);
         db.exec("PRAGMA journal_mode=DELETE");
         db.exec("CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)");
         populate(&db);
     }
     {
-        let db = Db::open(VFS, "ffi-raw.db");
+        let db = Db::open(POOL, "ffi-raw.db");
         db.exec(RAW);
         assert_eq!(
             db.one("SELECT count(*) FROM t").unwrap().as_deref(),
@@ -226,7 +205,7 @@ async fn ffi_encrypted_on_sahpool() {
 
     // A plain database on the same pool proves the export shows stored bytes, not decrypted ones.
     {
-        let db = Db::open(VFS, "ffi-plain.db");
+        let db = Db::open(POOL, "ffi-plain.db");
         db.exec("PRAGMA journal_mode=DELETE");
         db.exec("CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)");
         populate(&db);
@@ -246,13 +225,12 @@ async fn ffi_encrypted_on_sahpool() {
 )]
 async fn rusqlite_encrypted_on_sahpool() {
     const POOL: &str = "sqlcipher-sahpool-rl";
-    const VFS: &str = through(POOL);
     let util = make_pool(POOL).await;
 
     // Write via rusqlite with a named VFS and passphrase key.
     {
         let db =
-            Connection::open_with_flags_and_vfs("rl-pass.db", rusqlite::OpenFlags::default(), VFS)
+            Connection::open_with_flags_and_vfs("rl-pass.db", rusqlite::OpenFlags::default(), POOL)
                 .unwrap();
         db.execute_batch(PASS).unwrap();
         db.execute_batch("PRAGMA journal_mode=DELETE").unwrap();
@@ -278,7 +256,7 @@ async fn rusqlite_encrypted_on_sahpool() {
     // Read back with the correct passphrase and check integrity.
     {
         let db =
-            Connection::open_with_flags_and_vfs("rl-pass.db", rusqlite::OpenFlags::default(), VFS)
+            Connection::open_with_flags_and_vfs("rl-pass.db", rusqlite::OpenFlags::default(), POOL)
                 .unwrap();
         db.execute_batch(PASS).unwrap();
         let count: i64 = db
@@ -299,7 +277,7 @@ async fn rusqlite_encrypted_on_sahpool() {
     // Wrong key must fail on first database access.
     {
         let db =
-            Connection::open_with_flags_and_vfs("rl-pass.db", rusqlite::OpenFlags::default(), VFS)
+            Connection::open_with_flags_and_vfs("rl-pass.db", rusqlite::OpenFlags::default(), POOL)
                 .unwrap();
         db.execute_batch("PRAGMA key = 'wrong'").unwrap();
         assert!(
@@ -332,12 +310,11 @@ async fn rusqlite_encrypted_on_sahpool() {
 )]
 async fn rekey_on_sahpool() {
     const POOL: &str = "sqlcipher-sahpool-rekey";
-    const VFS: &str = through(POOL);
     let util = make_pool(POOL).await;
 
     // Write with the original passphrase.
     {
-        let db = Db::open(VFS, "rekey.db");
+        let db = Db::open(POOL, "rekey.db");
         db.exec(PASS);
         db.exec("PRAGMA journal_mode=DELETE");
         db.exec("CREATE TABLE t(v TEXT); INSERT INTO t VALUES('before-rekey')");
@@ -345,14 +322,14 @@ async fn rekey_on_sahpool() {
 
     // Rekey to a new passphrase on a fresh connection.
     {
-        let db = Db::open(VFS, "rekey.db");
+        let db = Db::open(POOL, "rekey.db");
         db.exec(PASS);
         db.exec("PRAGMA rekey = 'new passphrase'");
     }
 
     // New passphrase must open the database and return the row.
     {
-        let db = Db::open(VFS, "rekey.db");
+        let db = Db::open(POOL, "rekey.db");
         db.exec("PRAGMA key = 'new passphrase'");
         assert_eq!(
             db.one("SELECT v FROM t").unwrap().as_deref(),
@@ -363,7 +340,7 @@ async fn rekey_on_sahpool() {
 
     // Original passphrase must now fail.
     {
-        let db = Db::open(VFS, "rekey.db");
+        let db = Db::open(POOL, "rekey.db");
         db.exec(PASS);
         assert!(
             db.one("SELECT count(*) FROM sqlite_schema").is_err(),
@@ -391,12 +368,11 @@ fn salt(util: &OpfsSAHPoolUtil, name: &str) -> [u8; 16] {
 )]
 async fn new_databases_draw_distinct_salts() {
     const POOL: &str = "sqlcipher-sahpool-salt";
-    const VFS: &str = through(POOL);
     let util = make_pool(POOL).await;
 
     // sahpool grows a file on SQLITE_FCNTL_SIZE_HINT before page 1 is written, so its header reads back as zeros.
     for name in ["salt-a.db", "salt-b.db"] {
-        let db = Db::open(VFS, name);
+        let db = Db::open(POOL, name);
         db.exec(PASS);
         db.exec("PRAGMA journal_mode=DELETE");
         db.exec("CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)");
@@ -409,8 +385,7 @@ async fn new_databases_draw_distinct_salts() {
     assert_ne!(a, b, "two new databases under one key share a salt");
 
     util.clear().unwrap();
-    // SAFETY: each connection closed when its `Db` dropped at the end of its loop iteration, this single-threaded
-    // worker makes no other SQLite call meanwhile, and a sqlciphervfs wrapper only exists on 5.x legs, where the test
-    // is ignored.
+    // SAFETY: each connection closed when its `Db` dropped at the end of its loop iteration, and this single-threaded
+    // worker makes no other SQLite call meanwhile.
     unsafe { util.uninstall().unwrap() };
 }
