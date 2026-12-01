@@ -1047,7 +1047,7 @@ static void op_raw_sql(struct input *in) {
 static void op_chunk_size(struct input *in) {
   static const int sizes[] = {0, 512, 4096, 65536};
   int chunk = sizes[u8(in) % (sizeof sizes / sizeof *sizes)];
-  if (!db || known_zero_salt_after_size_hint((parse_like ? parse_like : lib)->name)) return;
+  if (!db) return;
   lib->file_control(db, "main", SQLITE_FCNTL_CHUNK_SIZE, &chunk);
 }
 

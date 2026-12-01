@@ -1,6 +1,5 @@
 #include <ctype.h>
 #include <stdlib.h>
-#include <string.h>
 #include <strings.h>
 
 #include "known.h"
@@ -86,10 +85,6 @@ int known_rekey_commits_transaction(int autocommit) {
 
 int known_wal_without_shm(int major) {
   return major >= 5; /* sqlcipher#623 */
-}
-
-int known_zero_salt_after_size_hint(const char *library) {
-  return strncmp(library, "fuzz_sqlite_prerelease_", 23) != 0; /* sqlcipher#633 */
 }
 
 /* L7: sqlcipherCodecGetKey copies a zero-length pass that its callers never free. */
