@@ -3,7 +3,7 @@
 use std::path::Path;
 
 /// SQLCipher release the vendored amalgamation is generated from.
-pub const SQLCIPHER_VERSION: &str = "4.20.0";
+pub const SQLCIPHER_VERSION: &str = "4.21.0";
 
 /// SQLite release that SQLCipher release is based on.
 pub const SQLITE_VERSION: &str = "3.54.1";

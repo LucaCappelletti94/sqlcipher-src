@@ -1,19 +1,19 @@
 # shellcheck shell=sh
 # Pinned upstream releases and their verified fetch, sourced with ROOT set.
 
-SQLCIPHER_VERSION="4.20.0"
+SQLCIPHER_VERSION="4.21.0"
 # A signed tag moved to another commit still fails.
-SQLCIPHER_COMMIT="355d4db92d3404e71faa8088d071a71d767807f4"
+SQLCIPHER_COMMIT="367f8d64f4252a7c1dd478a56ebe4b31c66b1867"
 # The newest signed pre-release tag of the next major line, which sqlcipher-release.yml moves and sqlcipher-previews.yml tests but nothing ships.
 # shellcheck disable=SC2034 # tools/leg.sh reads both.
-SQLCIPHER_NEXT_VERSION="5.0.0-beta.1"
+SQLCIPHER_NEXT_VERSION="5.0.0-rc"
 # shellcheck disable=SC2034
-SQLCIPHER_NEXT_COMMIT="65703364430f1cd90b6ce4233279ace5d429a9c8"
+SQLCIPHER_NEXT_COMMIT="4ec43b1ca37b7d5242d7bcb0747b0900ecd05cb9"
 # 5.x takes URI filenames, refuses direct overflow reads, and authenticates pages with AES-GCM keyed through OMAC.
 # shellcheck disable=SC2034 # tools/leg.sh writes it to leg.env, and suite/run.sh passes it to every unit.
 SQLCIPHER_LEG_FLAGS="-DSQLITE_USE_URI=1 -DSQLITE_DIRECT_OVERFLOW_READ=0 -DLTC_GCM_MODE -DLTC_OMAC"
-# Stephen Lombardo's key from keys.openpgp.org, in keys/sqlcipher.asc.
-SQLCIPHER_SIGNER="D92204901CD8BFDF63A2D9F952E8883F1591F4CE"
+# Zetetic LLC's key from https://www.zetetic.net/sqlcipher/verify/, in keys/sqlcipher.asc.
+SQLCIPHER_SIGNER="D83F5F9EB811D6E6B4A0D9C5D1FA3A2A97ED25C2"
 LIBTOMCRYPT_VERSION="1.18.2"
 LIBTOMCRYPT_SHA256="96ad4c3b8336050993c5bc2cf6c057484f2b0f9f763448151567fbab5e767b84"
 # Steffen Jaeckel's key from keyserver.ubuntu.com, in keys/libtomcrypt.asc.
