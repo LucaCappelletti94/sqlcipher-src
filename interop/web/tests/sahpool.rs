@@ -358,10 +358,6 @@ fn salt(util: &OpfsSAHPoolUtil, name: &str) -> [u8; 16] {
 }
 
 #[wasm_bindgen_test]
-#[cfg_attr(
-    not(sqlcipher_size_hint_salt),
-    ignore = "needs sqlcipher#633, which this SQLCipher lacks"
-)]
 #[expect(
     clippy::future_not_send,
     reason = "OpfsSAHPoolUtil uses Rc and is wasm-only"
