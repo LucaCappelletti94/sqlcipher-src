@@ -6,9 +6,9 @@ SQLCIPHER_VERSION="4.20.0"
 SQLCIPHER_COMMIT="355d4db92d3404e71faa8088d071a71d767807f4"
 # The newest signed pre-release tag of the next major line, which sqlcipher-release.yml moves and sqlcipher-previews.yml tests but nothing ships.
 # shellcheck disable=SC2034 # tools/leg.sh reads both.
-SQLCIPHER_NEXT_VERSION="5.0.0-beta.1"
+SQLCIPHER_NEXT_VERSION="5.0.0-rc"
 # shellcheck disable=SC2034
-SQLCIPHER_NEXT_COMMIT="65703364430f1cd90b6ce4233279ace5d429a9c8"
+SQLCIPHER_NEXT_COMMIT="4ec43b1ca37b7d5242d7bcb0747b0900ecd05cb9"
 # 5.x takes URI filenames, refuses direct overflow reads, and authenticates pages with AES-GCM keyed through OMAC.
 # shellcheck disable=SC2034 # tools/leg.sh writes it to leg.env, and suite/run.sh passes it to every unit.
 SQLCIPHER_LEG_FLAGS="-DSQLITE_USE_URI=1 -DSQLITE_DIRECT_OVERFLOW_READ=0 -DLTC_GCM_MODE -DLTC_OMAC"
