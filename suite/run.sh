@@ -18,7 +18,8 @@ fi
 # sqlcipher-template holds no tests, and sqlcipher-threads races under the shipped SQLITE_MUTEX_NOOP.
 SKIP_FILES="sqlcipher-template sqlcipher-threads"
 # verify-memory-security-log-path needs a cipher_log destination, which the shipped SQLCIPHER_OMIT_LOG removes.
-EXPECTED_FAILURES="verify-memory-security-log-path"
+# verify-cipher_log_level expects the WARN default, which the shipped SQLCIPHER_OMIT_DEFAULT_LOGGING lowers to NONE.
+EXPECTED_FAILURES="verify-memory-security-log-path verify-cipher_log_level"
 
 # SANITIZE=1 builds under clang with AddressSanitizer and UBSan, where any report ends the file without a summary.
 CC=cc
@@ -31,7 +32,9 @@ if [ -n "${SANITIZE:-}" ]; then
     export ASAN_OPTIONS UBSAN_OPTIONS
 fi
 
-SHIM=$(wasm_shim)
+SHIM="$WORK/shim"
+mkdir "$SHIM"
+wasm_shim "$SHIM"
 LTC="$SOURCES/libtomcrypt"
 
 if [ -n "${SQLCIPHER_TREE:-}" ]; then
@@ -51,7 +54,7 @@ mkdir ltc
 # shellcheck disable=SC2016 # The inner sh expands them.
 sed -n 's/^ *"\(libtomcrypt\/.*\.c\)",$/\1/p' "$ROOT/src/libtomcrypt_sources.rs" |
     OPT="$OPT" CC="$CC" SHIM="$SHIM" LTC="$LTC" SOURCES="$SOURCES" LEGFLAGS="$LEGFLAGS" xargs -P "$(nproc)" -I {} sh -c \
-        'o="ltc/$(echo "$1" | tr / _).o"; $CC $OPT $LEGFLAGS -include "$SHIM/sqlcipher-ltc.h" -DLTC_SOURCE -I"$LTC/headers" -c "$SOURCES/$1" -o "$o"' _ {}
+        'o="ltc/$(echo "$1" | tr / _).o"; $CC $OPT $LEGFLAGS -include "$SHIM/libtomcrypt.h" -DLTC_SOURCE -I"$LTC/headers" -c "$SOURCES/$1" -o "$o"' _ {}
 [ "$(find ltc -name '*.o' | wc -l)" -eq "$(grep -c '"libtomcrypt/' "$ROOT/src/libtomcrypt_sources.rs")" ] ||
     { echo "not every libtomcrypt source compiled" >&2; exit 1; }
 # shellcheck disable=SC2086 # OPT and a leg's switches hold several flags.

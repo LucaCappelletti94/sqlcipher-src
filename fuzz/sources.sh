@@ -11,8 +11,7 @@ ROOT=$(pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-SHIM=$(wasm_shim)
-cp "$SHIM/sqlcipher-wasm.c" "$SHIM/sqlcipher-entropy.c" "$SHIM/sqlcipher-ltc.h" "$OUT/shim/"
+wasm_shim "$OUT/shim"
 
 trust_keys "$WORK"
 fetch_sqlcipher "$WORK"

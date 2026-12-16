@@ -125,7 +125,7 @@ version = "0.0.0"
 dependencies = [
  "js-sys",
  "rusqlite",
- "sqlcipher-src 422.0.0+sqlcipher-4.22.0-sqlite-3.55.0-libtomcrypt-1.18.2",
+ "sqlcipher-src",
  "sqlite-wasm-rs",
  "sqlite-wasm-vfs",
  "wasm-bindgen",
@@ -157,10 +157,12 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.38.1"
-source = "git+https://github.com/rusqlite/rusqlite?rev=b6476751216cb8569a3f747611f37a394a8de4e3#b6476751216cb8569a3f747611f37a394a8de4e3"
+version = "0.41.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa"
 dependencies = [
  "pkg-config",
+ "sqlite-wasm-rs",
  "vcpkg",
 ]
 
@@ -252,8 +254,9 @@ dependencies = [
 
 [[package]]
 name = "rusqlite"
-version = "0.40.1"
-source = "git+https://github.com/rusqlite/rusqlite?rev=b6476751216cb8569a3f747611f37a394a8de4e3#b6476751216cb8569a3f747611f37a394a8de4e3"
+version = "0.44.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9"
 dependencies = [
  "bitflags",
  "fallible-iterator",
@@ -261,7 +264,6 @@ dependencies = [
  "hashlink",
  "libsqlite3-sys",
  "smallvec",
- "sqlite-wasm-rs",
 ]
 
 [[package]]
@@ -342,23 +344,17 @@ checksum = "ba467056f1b547ed52077911161fc86985becbc60e8e1857c8a144dab0def891"
 
 [[package]]
 name = "sqlcipher-src"
-version = "419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab732d48ebf2a1449e94d071b26544f99845834c75c3c210e927ace097b49aa4"
-
-[[package]]
-name = "sqlcipher-src"
 version = "422.0.0+sqlcipher-4.22.0-sqlite-3.55.0-libtomcrypt-1.18.2"
 
 [[package]]
 name = "sqlite-wasm-rs"
-version = "0.6.1"
-source = "git+https://github.com/LucaCappelletti94/sqlite-wasm-rs?rev=1b7f5a1891e1eef335fd1274ed1a56b0ccf8c249#1b7f5a1891e1eef335fd1274ed1a56b0ccf8c249"
+version = "0.7.0"
+source = "git+https://github.com/LucaCappelletti94/sqlite-wasm-rs?rev=8a2325893498438f7a13bd4009d4754825293ba0#8a2325893498438f7a13bd4009d4754825293ba0"
 dependencies = [
  "cc",
  "js-sys",
  "rsqlite-vfs",
- "sqlcipher-src 419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2",
+ "sqlcipher-src",
  "wasm-bindgen",
 ]
 

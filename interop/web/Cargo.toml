@@ -2,20 +2,19 @@
 name = "interop-web"
 version = "0.0.0"
 edition = "2021"
-# rusqlite master needs 1.88.
-rust-version = "1.88"
+# rusqlite 0.44 needs 1.89.
+rust-version = "1.89"
 publish = false
 description = "Runs SQLCipher built from this crate inside sqlite-wasm-rs under Node.js"
 
 [dependencies]
 sqlcipher-src = { path = "../.." }
-sqlite-wasm-rs = { version = "0.6", features = ["wasm-bindgen", "sqlcipher"] }
+sqlite-wasm-rs = { version = "0.7", features = ["wasm-bindgen", "sqlcipher"] }
 wasm-bindgen = "0.2"
 
 [dev-dependencies]
 js-sys = "0.3"
-# Released 0.40.2 pins sqlite-wasm-rs 0.5, which has no SQLITE_WASM_RS_SOURCE_DIR.
-rusqlite = { git = "https://github.com/rusqlite/rusqlite", rev = "b6476751216cb8569a3f747611f37a394a8de4e3" }
+rusqlite = "0.44"
 wasm-bindgen-test = "0.3"
 sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }
 
@@ -32,8 +31,9 @@ allow_attributes_without_reason = "warn"
 # Standalone, so the root crate never adopts it as a member.
 [workspace]
 
-# The one pin of sqlite-wasm-rs's SQLCipher wrapper, which suite/run.sh builds too. Patched, so the git-pinned rusqlite shares it.
+# The one pin of sqlite-wasm-rs's SQLCipher build, which suite/run.sh and fuzz/sources.sh compile too. Patched, so
+# rusqlite shares it. 0.7.0 builds sqlcipher-src 421.0.0 and lacks the __signbitl that a debug link of SQLite 3.55.0 needs.
 [patch.crates-io]
-sqlite-wasm-rs = { git = "https://github.com/LucaCappelletti94/sqlite-wasm-rs", rev = "1b7f5a1891e1eef335fd1274ed1a56b0ccf8c249" }
+sqlite-wasm-rs = { git = "https://github.com/LucaCappelletti94/sqlite-wasm-rs", rev = "8a2325893498438f7a13bd4009d4754825293ba0" }
 # This checkout, so sqlite-wasm-rs compiles the LIBTOMCRYPT_SOURCES of the sources it is pointed at.
 sqlcipher-src = { path = "../.." }
