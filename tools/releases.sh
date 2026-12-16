@@ -1,9 +1,9 @@
 # shellcheck shell=sh
 # Pinned upstream releases and their verified fetch, sourced with ROOT set.
 
-SQLCIPHER_VERSION="4.21.0"
+SQLCIPHER_VERSION="4.22.0"
 # A signed tag moved to another commit still fails.
-SQLCIPHER_COMMIT="367f8d64f4252a7c1dd478a56ebe4b31c66b1867"
+SQLCIPHER_COMMIT="9c847bda1c2a24f1fdec634399529253163766fc"
 # The newest signed pre-release tag of the next major line, which sqlcipher-release.yml moves and sqlcipher-previews.yml tests but nothing ships.
 # shellcheck disable=SC2034 # tools/leg.sh reads both.
 SQLCIPHER_NEXT_VERSION="5.0.0-rc.1"
