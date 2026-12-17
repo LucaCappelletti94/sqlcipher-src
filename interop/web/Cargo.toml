@@ -9,7 +9,7 @@ description = "Runs SQLCipher built from this crate inside sqlite-wasm-rs under 
 
 [dependencies]
 sqlcipher-src = { path = "../.." }
-sqlite-wasm-rs = { version = "0.7", features = ["wasm-bindgen", "sqlcipher"] }
+sqlite-wasm-rs = { version = "0.7.1", features = ["wasm-bindgen", "sqlcipher"] }
 wasm-bindgen = "0.2"
 
 [dev-dependencies]
@@ -31,9 +31,6 @@ allow_attributes_without_reason = "warn"
 # Standalone, so the root crate never adopts it as a member.
 [workspace]
 
-# The one pin of sqlite-wasm-rs's SQLCipher build, which suite/run.sh and fuzz/sources.sh compile too. Patched, so
-# rusqlite shares it. 0.7.0 builds sqlcipher-src 421.0.0 and lacks the __signbitl that a debug link of SQLite 3.55.0 needs.
 [patch.crates-io]
-sqlite-wasm-rs = { git = "https://github.com/Spxg/sqlite-wasm-rs", rev = "040a8b6afdb71b3f63368566d6bb3f3ad2463d6c" }
 # This checkout, so sqlite-wasm-rs compiles the LIBTOMCRYPT_SOURCES of the sources it is pointed at.
 sqlcipher-src = { path = "../.." }
