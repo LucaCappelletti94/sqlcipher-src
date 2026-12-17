@@ -43,25 +43,20 @@ SQLITE_FLAGS=(
     -DSQLITE_USE_URI
     -DSQLITE_THREADSAFE=0
     -DSQLITE_TEMP_STORE=2
-    -DSQLITE_DEFAULT_CACHE_SIZE=-16384
-    -DSQLITE_DEFAULT_PAGE_SIZE=8192
     -DSQLITE_OMIT_DEPRECATED
     -DSQLITE_OMIT_LOAD_EXTENSION
     -DSQLITE_OMIT_SHARED_CACHE
     -DSQLITE_ENABLE_UNLOCK_NOTIFY
     -DSQLITE_ENABLE_API_ARMOR
-    -DSQLITE_ENABLE_BYTECODE_VTAB
-    -DSQLITE_ENABLE_DBPAGE_VTAB
     -DSQLITE_ENABLE_DBSTAT_VTAB
     -DSQLITE_ENABLE_FTS5
     -DSQLITE_ENABLE_MATH_FUNCTIONS
-    -DSQLITE_ENABLE_OFFSET_SQL_FUNC
     -DSQLITE_ENABLE_PREUPDATE_HOOK
     -DSQLITE_ENABLE_RTREE
     -DSQLITE_ENABLE_SESSION
-    -DSQLITE_ENABLE_STMTVTAB
-    -DSQLITE_ENABLE_UNKNOWN_SQL_FUNCTION
     -DSQLITE_ENABLE_COLUMN_METADATA
+    # The harness's own, since pagemut and plaindiff read and write pages through sqlite_dbpage.
+    -DSQLITE_ENABLE_DBPAGE_VTAB
 )
 
 CRYPTO_FLAGS=(-I"$SOURCES/openssl/include")
@@ -82,11 +77,11 @@ libtomcrypt_objects() {
     # shellcheck disable=SC2016 # The inner sh expands them.
     sed -n 's/^ *"\(libtomcrypt\/.*\.c\)",$/\1/p' ../src/libtomcrypt_sources.rs |
         CC=$CC CFLAGS="$CFLAGS $2" SHIM=$SHIM LTC=$LTC DIR=$dir xargs -P "$(nproc)" -I {} sh -c \
-            'o="$DIR/$(echo "$1" | tr / _).o"; $CC $CFLAGS -w -include "$SHIM/sqlcipher-ltc.h" -DLTC_SOURCE -I"$LTC/headers" -c "../sqlcipher/$1" -o "$o"' _ {}
+            'o="$DIR/$(echo "$1" | tr / _).o"; $CC $CFLAGS -w -include "$SHIM/libtomcrypt.h" -DLTC_SOURCE -I"$LTC/headers" -c "../sqlcipher/$1" -o "$o"' _ {}
     [ "$(find "$dir" -name '*.o' | wc -l)" -eq "$(grep -c '"libtomcrypt/' ../src/libtomcrypt_sources.rs)" ] ||
         { echo "not every libtomcrypt source compiled" >&2; exit 1; }
     # shellcheck disable=SC2086
-    $CC $CFLAGS $2 -include "$SHIM/sqlcipher-ltc.h" -DLTC_SOURCE "${WRAPPER[@]}" -c entropy.c -o "$dir/entropy.o"
+    $CC $CFLAGS $2 -include "$SHIM/libtomcrypt.h" -DLTC_SOURCE "${WRAPPER[@]}" -c entropy.c -o "$dir/entropy.o"
     ld -r -o "$1" "$dir"/*.o
 }
 libtomcrypt_objects "$WORK/libtomcrypt.o" ""

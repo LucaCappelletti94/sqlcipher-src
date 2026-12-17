@@ -64,14 +64,29 @@ fetch_libtomcrypt() {
     tar xJf "$1/libtomcrypt.tar.xz" --strip-components=1 -C "$1/libtomcrypt"
 }
 
-# Prints the directory of sqlite-wasm-rs's SQLCipher wrapper at the revision interop/web pins, as cargo resolves it.
+# Writes into $1 the SQLCipher build of the sqlite-wasm-rs interop/web resolves, for native compilers. That is its
+# libtomcrypt.h and shim.c, sqlcipher-wasm.c holding its SQLCipher switches around sqlcipher.c, and sqlcipher-entropy.c
+# compiling shim.c beside a libc that already has the file and exit functions shim.c stubs.
 wasm_shim() {
-    shim=$(cargo metadata --locked --format-version 1 --manifest-path "$ROOT/interop/web/Cargo.toml" |
-        jq -r '.packages[] | select(.name == "sqlite-wasm-rs" and (.source | startswith("git+"))) | .manifest_path' |
-        xargs dirname)/shim
-    for unit in sqlcipher-wasm.c sqlcipher-entropy.c sqlcipher-ltc.h; do
-        [ -f "$shim/$unit" ] || { echo "no sqlite-wasm-rs $unit in $shim" >&2; exit 1; }
-    done
-    echo "$shim"
+    crate=$(cargo metadata --locked --format-version 1 --manifest-path "$ROOT/interop/web/Cargo.toml" |
+        jq -r '.packages[] | select(.name == "sqlite-wasm-rs") | .manifest_path' | xargs dirname)
+    cp "$crate/shim/sqlcipher/libtomcrypt.h" "$crate/shim/sqlcipher/shim.c" "$1/"
+    defines=$(awk '/name: "sqlcipher",/ { backend = 1 } backend && /flags: &\[/ { flags = 1; next }
+        flags && /\],/ { exit } flags' "$crate/build.rs" |
+        sed -nE -e 's/^ *"-D([A-Z0-9_]+)",$/#undef \1\n#define \1 1/p' \
+            -e 's/^ *"-D([A-Z0-9_]+)=([^"]*)",$/#undef \1\n#define \1 \2/p')
+    case $defines in *"#define SQLITE_HAS_CODEC 1"*) ;; *)
+        echo "no SQLCipher switches in $crate/build.rs" >&2
+        exit 1
+        ;;
+    esac
+    printf '%s\n#include "libtomcrypt.h"\n#include "sqlcipher.c"\n' "$defines" > "$1/sqlcipher-wasm.c"
+    {
+        printf '#include <stdio.h>\n#include <stdlib.h>\n'
+        for stub in stdout stderr fopen fprintf rename atexit; do
+            printf '#undef %s\n#define %s sqlcipher_wasm_%s\n' "$stub" "$stub" "$stub"
+        done
+        printf '#include "shim.c"\n'
+    } > "$1/sqlcipher-entropy.c"
 }
 

@@ -32,8 +32,9 @@ impl Db {
     }
 
     fn assert_secret(&self) {
-        // SAFETY: `self` keeps the live handle valid until the non-owning connection is dropped.
-        let db = unsafe { rusqlite::Connection::from_handle(self.0) }.unwrap();
+        // SAFETY: `self` keeps the live handle valid until the non-owning connection is dropped, and both crates
+        // bind the same opaque `sqlite3` of the one linked library.
+        let db = unsafe { rusqlite::Connection::from_handle(self.0.cast()) }.unwrap();
         db.query_row("SELECT v FROM t", [], |row| {
             assert_eq!(
                 row.get_ref(0)?,
