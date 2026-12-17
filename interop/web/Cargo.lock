@@ -349,7 +349,7 @@ version = "422.0.0+sqlcipher-4.22.0-sqlite-3.55.0-libtomcrypt-1.18.2"
 [[package]]
 name = "sqlite-wasm-rs"
 version = "0.7.0"
-source = "git+https://github.com/LucaCappelletti94/sqlite-wasm-rs?rev=8a2325893498438f7a13bd4009d4754825293ba0#8a2325893498438f7a13bd4009d4754825293ba0"
+source = "git+https://github.com/Spxg/sqlite-wasm-rs?rev=040a8b6afdb71b3f63368566d6bb3f3ad2463d6c#040a8b6afdb71b3f63368566d6bb3f3ad2463d6c"
 dependencies = [
  "cc",
  "js-sys",
